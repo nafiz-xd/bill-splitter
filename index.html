@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bill Splitter — Split Bills Fairly in ৳</title>
+<meta name="description" content="Split group bills with tax, tip and the fewest who-pays-whom transfers.">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--mint:#ecfdf5;--emerald:#059669;--emerald2:#10b981;--dark:#064e3b;--card:#ffffff;--line:#d1fae5;--muted:#6b7280}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Hind Siliguri',sans-serif;background:var(--mint);color:#111827;min-height:100vh}
+  /* top bar - fintech style, completely different from Project 1 */
+  .topbar{background:#fff;border-bottom:3px solid var(--emerald2);padding:16px 20px;position:sticky;top:0;z-index:10;box-shadow:0 4px 20px rgba(5,150,105,.08)}
+  .topbar-in{max-width:1080px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{display:flex;gap:12px;align-items:center}
+  .logo-icon{width:46px;height:46px;background:var(--emerald);color:#fff;border-radius:14px;display:grid;place-items:center;font-size:24px;font-weight:900}
+  .logo h1{font-size:22px;color:var(--dark);line-height:1}
+  .logo p{font-size:13px;color:var(--muted)}
+  .grand{background:var(--dark);color:#fff;border-radius:16px;padding:10px 16px;text-align:right;min-width:170px}
+  .grand small{opacity:.8;font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+  .grand b{font-size:24px;display:block}
+  main{max-width:1080px;margin:0 auto;padding:20px 16px 10px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 8px 30px rgba(6,78,59,.06);animation:slideIn .5s ease both}
+  .panel:nth-child(2){animation-delay:.08s}.panel:nth-child(3){animation-delay:.14s}
+  @keyframes slideIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @keyframes flipIn{from{opacity:0;transform:perspective(600px) rotateX(18deg) translateY(10px)}to{opacity:1;transform:none}}
+  .panel h2{font-size:16px;color:var(--dark);margin-bottom:4px}
+  .panel .sub{font-size:13px;color:var(--muted);margin-bottom:12px}
+  label{font-size:13px;font-weight:600;color:#374151;display:block;margin:10px 0 5px}
+  input,select{width:100%;padding:11px 12px;border:1.5px solid #a7f3d0;border-radius:12px;font:inherit;font-size:15px;background:#f0fdf4;outline:none}
+  input:focus,select:focus{border-color:var(--emerald);background:#fff;box-shadow:0 0 0 3px #a7f3d055}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+  .btn{border:none;cursor:pointer;font:inherit;font-weight:700;border-radius:12px;padding:11px 16px;transition:.18s}
+  .btn-main{background:var(--emerald);color:#fff;width:100%;margin-top:12px}
+  .btn-main:hover{background:#047857;transform:translateY(-1px)}
+  .btn-soft{background:#d1fae5;color:var(--dark)}
+  .btn-danger{background:#fee2e2;color:#991b1b;padding:6px 10px;font-size:12px;border-radius:999px}
+  /* people chips */
+  .people{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .person{background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:999px;padding:7px 8px 7px 12px;display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;animation:flipIn .35s ease both}
+  .person button{border:none;background:#065f46;color:#fff;width:20px;height:20px;border-radius:50%;cursor:pointer;line-height:1}
+  .avatar{width:26px;height:26px;border-radius:50%;background:var(--emerald2);color:#fff;display:grid;place-items:center;font-size:12px}
+  /* items */
+  .item{display:flex;justify-content:space-between;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;margin-top:8px;background:#f9fafb;animation:flipIn .35s ease both}
+  .item b{font-size:14.5px}.item small{color:var(--muted);display:block;font-size:12.5px}
+  .checks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .check{display:flex;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:13px;cursor:pointer}
+  .check input{width:auto}
+  /* summary numbers */
+  .totals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}
+  .total-box{background:#f0fdf4;border-radius:14px;padding:12px;text-align:center}
+  .total-box b{font-size:20px;color:var(--dark);display:block}
+  .total-box small{color:var(--muted);font-size:12px}
+  /* breakdown cards */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
+  .pcard{border-radius:18px;padding:16px;border:1.5px solid var(--line);background:linear-gradient(180deg,#fff,#f0fdf4);animation:flipIn .45s ease both}
+  .pcard h3{display:flex;gap:8px;align-items:center;font-size:16px}
+  .pcard dl{margin-top:10px;font-size:13.5px}
+  .pcard dl div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #e5e7eb}
+  .bal{margin-top:10px;font-weight:800;border-radius:10px;padding:8px;text-align:center;font-size:14px}
+  .bal.pos{background:#d1fae5;color:#065f46}.bal.neg{background:#fee2e2;color:#991b1b}.bal.zero{background:#f3f4f6;color:#374151}
+  /* settlement */
+  .settle{margin-top:16px}
+  .transfer{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #a7f3d0;border-radius:14px;padding:12px 14px;margin-top:8px;animation:slideIn .4s ease both;font-size:15px}
+  .arrow{color:var(--emerald);font-weight:900;font-size:18px}
+  .amount{margin-left:auto;font-weight:900;color:var(--dark);white-space:nowrap}
+  .empty{color:var(--muted);font-size:14px;background:#f9fafb;border:1px dashed #a7f3d0;border-radius:12px;padding:14px;text-align:center;margin-top:10px}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .preset{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer}
+  footer{text-align:center;padding:24px 12px 26px;color:var(--muted);font-size:13.5px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="logo"><div class="logo-icon">৳</div><div><h1>Bill Splitter</h1><p>খরচ ভাগ করুন ঝামেলা ছাড়াই • Dhaka hangouts, mess &amp; trips</p></div></div>
+    <div class="grand"><small>Grand Total to Split</small><b>৳<span id="grandTotal">0</span></b></div>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <!-- PEOPLE -->
+    <section class="panel">
+      <h2>1 · People — কারা আছে?</h2>
+      <p class="sub">Add everyone sharing the bill. Sample friends are pre-loaded — remove or add your own.</p>
+      <label for="personName">Person name</label>
+      <div class="row"><input id="personName" placeholder="e.g. Fahim, Nusrat, Arif…"><button class="btn btn-soft" id="addPersonBtn" type="button" style="flex:0 0 auto">+ Add</button></div>
+      <div class="presets">
+        <button class="preset" data-sample="Cox's Bazar Trip" type="button">Load Cox's Bazar trip demo</button>
+        <button class="preset" id="clearAllBtn" type="button">Clear all</button>
+      </div>
+      <div class="people" id="peopleList"></div>
+      <p class="sub" id="peopleCount" style="margin-top:10px"></p>
+    </section>
+
+    <!-- SETTINGS + ITEM -->
+    <section class="panel">
+      <h2>2 · Bill &amp; Items — বিল যোগ করুন</h2>
+      <p class="sub">Tax and tip are added on the items total, then shared in proportion to each person's item share.</p>
+      <div class="row">
+        <div><label for="taxPct">Tax / VAT %</label><input id="taxPct" type="number" min="0" max="100" step="0.5" value="5"></div>
+        <div><label for="tipPct">Tip / Service %</label><input id="tipPct" type="number" min="0" max="100" step="0.5" value="0"></div>
+      </div>
+      <label for="itemName">Item name</label>
+      <input id="itemName" placeholder="e.g. Kacchi Biryani, Rickshaw, Hotel…">
+      <div class="row">
+        <div><label for="itemPrice">Price (৳)</label><input id="itemPrice" type="number" min="0" step="1" placeholder="850"></div>
+        <div><label for="paidBy">Paid by</label><select id="paidBy"></select></div>
+      </div>
+      <label>Split among</label>
+      <div class="checks" id="splitChecks"></div>
+      <button class="btn btn-main" id="addItemBtn" type="button">+ Add Item to Bill</button>
+      <div id="itemsList"></div>
+    </section>
+  </div>
+
+  <!-- BREAKDOWN -->
+  <section class="panel" style="margin-top:16px">
+    <h2>3 · Per-Person Breakdown — কার কত?</h2>
+    <p class="sub">Numbers count up live. “Paid” is what they already paid, “Share” is their fair part including tax + tip.</p>
+    <div class="totals">
+      <div class="total-box"><b>৳<span class="count" id="subTotalEl">0</span></b><small>Subtotal (items)</small></div>
+      <div class="total-box"><b>৳<span class="count" id="taxTipEl">0</span></b><small>Tax + Tip</small></div>
+      <div class="total-box"><b>৳<span class="count" id="grandTotal2">0</span></b><small>Grand Total</small></div>
+    </div>
+    <div class="cards" id="breakdown"></div>
+
+    <div class="settle">
+      <h2>4 · Who Pays Whom — কে কাকে দেবে?</h2>
+      <p class="sub">Settlements are minimised with greedy debtor–creditor matching, so you need the fewest transfers possible.</p>
+      <div id="settlements"></div>
+    </div>
+  </section>
+</main>
+
+<footer>Built by Nafiz Bin Azad • Bill Splitter — split fairly, settle in fewer transfers</footer>
+
+<script>
+// ---------- State ----------
+var people=[]; // {id, name}
+var items=[];  // {id, name, price, paidById, splitIds:[]}
+var nextId=1;
+function uid(){ return nextId++; }
+function money(n){ return Math.round(n).toLocaleString('en-IN'); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ---------- Count-up animation ----------
+var displayed={};
+function countUp(el, target){
+  var key=el.id||Math.random().toString();
+  var from=displayed[key]||0;
+  var startMs=Date.now();
+  function step(){
+    var p=Math.min((Date.now()-startMs)/450,1);
+    var val=from+(target-from)*p;
+    el.textContent=money(val);
+    if(p<1) requestAnimationFrame(step); else displayed[key]=target;
+  }
+  requestAnimationFrame(step);
+  // Guarantee the exact final value lands even if rAF is throttled (background tab / headless)
+  setTimeout(function(){ el.textContent=money(target); displayed[key]=target; },520);
+}
+
+// ---------- People ----------
+function addPerson(name){
+  name=(name||'').trim(); if(!name) return;
+  people.push({id:uid(), name:name});
+  save(); renderAll();
+}
+function removePerson(id){
+  people=people.filter(function(p){return p.id!==id;});
+  items=items.filter(function(it){return it.paidById!==id;});
+  items.forEach(function(it){ it.splitIds=it.splitIds.filter(function(s){return s!==id;}); });
+  items=items.filter(function(it){return it.splitIds.length>0;});
+  save(); renderAll();
+}
+
+// ---------- Items ----------
+function addItem(){
+  var name=document.getElementById('itemName').value.trim();
+  var price=parseFloat(document.getElementById('itemPrice').value);
+  var paidById=parseInt(document.getElementById('paidBy').value,10);
+  var splitIds=[];
+  document.querySelectorAll('#splitChecks input:checked').forEach(function(c){ splitIds.push(parseInt(c.value,10)); });
+  if(!name){ alert('Please enter an item name.'); return; }
+  if(!(price>0)){ alert('Please enter a valid price.'); return; }
+  if(!paidById){ alert('Add a person first, then choose who paid.'); return; }
+  if(splitIds.length===0){ alert('Select at least one person to split among.'); return; }
+  items.push({id:uid(), name:name, price:price, paidById:paidById, splitIds:splitIds});
+  document.getElementById('itemName').value=''; document.getElementById('itemPrice').value='';
+  save(); renderAll();
+}
+function removeItem(id){ items=items.filter(function(it){return it.id!==id;}); save(); renderAll(); }
+
+// ---------- Core math ----------
+function compute(){
+  var subtotal=items.reduce(function(s,it){return s+it.price;},0);
+  var taxPct=parseFloat(document.getElementById('taxPct').value)||0;
+  var tipPct=parseFloat(document.getElementById('tipPct').value)||0;
+  var taxTip=subtotal*(taxPct+tipPct)/100;
+  var grand=subtotal+taxTip;
+  // raw item share per person
+  var shareRaw={}, paid={};
+  people.forEach(function(p){ shareRaw[p.id]=0; paid[p.id]=0; });
+  items.forEach(function(it){
+    paid[it.paidById]=(paid[it.paidById]||0)+it.price;
+    // note: payer may have been removed guard
+    var each=it.price/it.splitIds.length;
+    it.splitIds.forEach(function(id){ if(shareRaw[id]!==undefined) shareRaw[id]+=each; });
+  });
+  // proportional tax/tip: person's share = raw * (grand/subtotal) if subtotal>0
+  var factor= subtotal>0 ? grand/subtotal : 1;
+  var rows=people.map(function(p){
+    var share=shareRaw[p.id]*factor;
+    // Payer handed over item price + that item's proportional tax/tip at the till,
+    // so paid is scaled by the same factor — this keeps sum(balances) === 0.
+    var paidAmt=(paid[p.id]||0)*factor;
+    return {id:p.id, name:p.name, paid:paidAmt, share:share, balance:paidAmt-share};
+  });
+  return {subtotal:subtotal, taxTip:taxTip, grand:grand, rows:rows};
+}
+
+// Greedy settlement: sort debtors (balance<0) and creditors (balance>0),
+// repeatedly match largest debtor with largest creditor for min(|debt|, credit).
+function settlements(rows){
+  var debtors=rows.filter(function(r){return r.balance<-0.5;}).map(function(r){return {name:r.name, amt:-r.balance};}).sort(function(a,b){return b.amt-a.amt;});
+  var creditors=rows.filter(function(r){return r.balance>0.5;}).map(function(r){return {name:r.name, amt:r.balance};}).sort(function(a,b){return b.amt-a.amt;});
+  var out=[]; var i=0,j=0;
+  while(i<debtors.length && j<creditors.length){
+    var pay=Math.min(debtors[i].amt, creditors[j].amt);
+    if(pay>0.5) out.push({from:debtors[i].name, to:creditors[j].name, amount:pay});
+    debtors[i].amt-=pay; creditors[j].amt-=pay;
+    if(debtors[i].amt<=0.5) i++;
+    if(creditors[j].amt<=0.5) j++;
+  }
+  return out;
+}
+
+// ---------- Render ----------
+function renderAll(){
+  // people chips
+  var pl=document.getElementById('peopleList');
+  pl.innerHTML=people.map(function(p){
+    return '<span class="person"><span class="avatar">'+esc(p.name.trim().charAt(0).toUpperCase())+'</span>'+esc(p.name)+'<button type="button" aria-label="Remove '+esc(p.name)+'" onclick="removePerson('+p.id+')">×</button></span>';
+  }).join('');
+  document.getElementById('peopleCount').textContent= people.length? people.length+' person(s) in the group':'No people yet — add at least 2 to split a bill.';
+
+  // paidBy select (preserve selection)
+  var prevPaid=document.getElementById('paidBy').value;
+  document.getElementById('paidBy').innerHTML=people.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join('');
+  if(prevPaid) document.getElementById('paidBy').value=prevPaid;
+
+  // split checks (preserve checked where possible)
+  var prevChecked={};
+  document.querySelectorAll('#splitChecks input:checked').forEach(function(c){prevChecked[c.value]=true;});
+  var hadChecks=document.querySelectorAll('#splitChecks input').length>0;
+  document.getElementById('splitChecks').innerHTML=people.map(function(p){
+    var checked= hadChecks? (prevChecked[p.id]?'checked':'') : 'checked';
+    return '<label class="check"><input type="checkbox" value="'+p.id+'" '+checked+'> '+esc(p.name)+'</label>';
+  }).join('') || '<span style="color:#6b7280;font-size:13px">Add people first</span>';
+
+  // items list
+  var il=document.getElementById('itemsList');
+  if(items.length===0){ il.innerHTML='<div class="empty">No items yet. Add a total bill as one item (e.g. “Restaurant Bill”) paid by one person and split among everyone — or add items one by one.</div>'; }
+  else{
+    il.innerHTML=items.map(function(it){
+      var payer=(people.find(function(p){return p.id===it.paidById;})||{name:'—'}).name;
+      var among=it.splitIds.map(function(id){ var pp=people.find(function(p){return p.id===id;}); return pp?pp.name:''; }).filter(Boolean).join(', ');
+      return '<div class="item"><div><b>'+esc(it.name)+' — ৳'+money(it.price)+'</b><small>Paid by '+esc(payer)+' • Split: '+esc(among)+'</small></div><button class="btn btn-danger" type="button" onclick="removeItem('+it.id+')">Remove</button></div>';
+    }).join('');
+  }
+
+  // totals + breakdown + settlement
+  var c=compute();
+  countUp(document.getElementById('grandTotal'), c.grand);
+  countUp(document.getElementById('subTotalEl'), c.subtotal);
+  countUp(document.getElementById('taxTipEl'), c.taxTip);
+  countUp(document.getElementById('grandTotal2'), c.grand);
+
+  var bd=document.getElementById('breakdown');
+  if(people.length===0){ bd.innerHTML='<div class="empty">Add people to see the breakdown.</div>'; }
+  else{
+    bd.innerHTML=c.rows.map(function(r,idx){
+      var balCls= r.balance>0.5?'pos':(r.balance<-0.5?'neg':'zero');
+      var balTxt= r.balance>0.5? 'Gets back ৳'+money(r.balance) : (r.balance<-0.5? 'Owes ৳'+money(-r.balance):'Settled ✓');
+      return '<article class="pcard" style="animation-delay:'+(idx*0.06)+'s"><h3><span class="avatar">'+esc(r.name.trim().charAt(0).toUpperCase())+'</span>'+esc(r.name)+'</h3><dl><div><span>Paid</span><strong>৳'+money(r.paid)+'</strong></div><div><span>Fair share</span><strong>৳'+money(r.share)+'</strong></div><div><span>Per-person share</span><strong>৳'+money(r.share)+'</strong></div></dl><div class="bal '+balCls+'">'+balTxt+'</div></article>';
+    }).join('');
+  }
+
+  var st=settlements(c.rows);
+  var sEl=document.getElementById('settlements');
+  if(items.length===0){ sEl.innerHTML='<div class="empty">Add an item and the settlement plan will appear here.</div>'; }
+  else if(st.length===0){ sEl.innerHTML='<div class="empty">All settled! Nobody owes anyone anything.</div>'; }
+  else{
+    sEl.innerHTML=st.map(function(t,idx){
+      return '<div class="transfer" style="animation-delay:'+(idx*0.07)+'s"><strong>'+esc(t.from)+'</strong><span class="arrow">→ pays →</span><strong>'+esc(t.to)+'</strong><span class="amount">৳'+money(t.amount)+'</span></div>';
+    }).join('')+'<p class="sub" style="margin-top:10px">Settled in just <strong>'+st.length+' transfer(s)</strong> — the minimum greedy plan.</p>';
+  }
+}
+
+function save(){ try{ localStorage.setItem('bill-splitter-v1', JSON.stringify({people:people,items:items,nextId:nextId})); }catch(e){} }
+function load(){
+  try{ var d=JSON.parse(localStorage.getItem('bill-splitter-v1')||'null'); if(d&&d.people){ people=d.people; items=d.items||[]; nextId=d.nextId||10; return true; } }catch(e){}
+  return false;
+}
+function loadDemo(){
+  people=[]; items=[]; nextId=1;
+  ['Nafiz','Arif','Tanvir'].forEach(function(n){ people.push({id:uid(),name:n}); });
+  items.push({id:uid(), name:'Hotel in Cox\u2019s Bazar (2 nights)', price:6000, paidById:people[0].id, splitIds:people.map(function(p){return p.id;})});
+  items.push({id:uid(), name:'Seafood Dinner at Kolatoli', price:2850, paidById:people[1].id, splitIds:people.map(function(p){return p.id;})});
+  items.push({id:uid(), name:'Bus Dhaka → Cox\u2019s Bazar', price:3300, paidById:people[2].id, splitIds:people.map(function(p){return p.id;})});
+  document.getElementById('taxPct').value='5'; document.getElementById('tipPct').value='0';
+  save(); renderAll();
+}
+
+// ---------- Wire up ----------
+document.getElementById('addPersonBtn').addEventListener('click',function(){ addPerson(document.getElementById('personName').value); document.getElementById('personName').value=''; document.getElementById('personName').focus(); });
+document.getElementById('personName').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('addPersonBtn').click(); }});
+document.getElementById('addItemBtn').addEventListener('click',addItem);
+document.getElementById('taxPct').addEventListener('input',renderAll);
+document.getElementById('tipPct').addEventListener('input',renderAll);
+document.getElementById('clearAllBtn').addEventListener('click',function(){ people=[]; items=[]; try{localStorage.removeItem('bill-splitter-v1');}catch(e){} renderAll(); });
+document.querySelector('[data-sample]').addEventListener('click',loadDemo);
+
+// Expose for inline onclick
+window.removePerson=removePerson; window.removeItem=removeItem;
+
+// ---------- Init with Bangladeshi sample data ----------
+if(!load()){
+  ['Nafiz','Arif','Tanvir','Sakib'].forEach(function(n){ people.push({id:uid(),name:n}); });
+  items.push({id:uid(), name:'Kacchi Biryani — Sultan\u2019s Dine, Dhanmondi', price:1680, paidById:people[0].id, splitIds:people.map(function(p){return p.id;})});
+  items.push({id:uid(), name:'Rickshaw & CNG (Gulshan → Banani)', price:400, paidById:people[1].id, splitIds:people.map(function(p){return p.id;})});
+  save();
+}
+renderAll();
+</script>
+</body>
+</html>
