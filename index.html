@@ -9,7 +9,7 @@
   *{box-sizing:border-box;margin:0;padding:0}
   :root{--mint:#ecfdf5;--emerald:#059669;--emerald2:#10b981;--dark:#064e3b;--card:#ffffff;--line:#d1fae5;--muted:#6b7280}
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Hind Siliguri',sans-serif;background:#f6f7f4;color:#111827;min-height:100vh}
-  /* top bar - fintech style, completely different from Project 1 */
+  /* top bar */
   .topbar{background:#fff;border-bottom:1px solid var(--line);padding:16px 20px;position:sticky;top:0;z-index:10}
   .topbar-in{max-width:1080px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
   .logo{display:flex;gap:12px;align-items:center}
@@ -29,7 +29,7 @@
   input,select{width:100%;padding:11px 12px;border:1.5px solid #d1d5db;border-radius:12px;font:inherit;font-size:15px;background:#fff;outline:none}
   input:focus,select:focus{border-color:var(--emerald);background:#fff;box-shadow:0 0 0 3px rgba(5,150,105,.15)}
   .row{display:flex;gap:8px}.row>*{flex:1}
-  .btn{border:none;cursor:pointer;font:inherit;font-weight:700;border-radius:12px;padding:11px 16px;transition:.18s}
+  .btn{border:none;cursor:pointer;font:inherit;font-weight:700;border-radius:12px;padding:11px 16px;transition:background-color .18s,color .18s}
   .btn-main{background:var(--emerald);color:#fff;width:100%;margin-top:12px}
   .btn-main:hover{background:#047857}
   .btn-soft{background:#d1fae5;color:var(--dark)}
@@ -141,7 +141,7 @@ var people=[]; // {id, name}
 var items=[];  // {id, name, price, paidById, splitIds:[]}
 var nextId=1;
 function uid(){ return nextId++; }
-function money(n){ return Math.round(n).toLocaleString('en-IN'); }
+function money(n){ return Math.round(n).toLocaleString('en-US'); }
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 // ---------- Count-up animation ----------
@@ -243,7 +243,7 @@ function renderAll(){
   pl.innerHTML=people.map(function(p){
     return '<span class="person"><span class="avatar">'+esc(p.name.trim().charAt(0).toUpperCase())+'</span>'+esc(p.name)+'<button type="button" aria-label="Remove '+esc(p.name)+'" onclick="removePerson('+p.id+')">×</button></span>';
   }).join('');
-  document.getElementById('peopleCount').textContent= people.length? people.length+' person(s) in the group':'No people yet — add at least 2 to split a bill.';
+  document.getElementById('peopleCount').textContent= people.length? people.length+(people.length===1?' person':' people')+' in the group':'No people yet — add at least 2 to split a bill.';
 
   // paidBy select (preserve selection)
   var prevPaid=document.getElementById('paidBy').value;
@@ -294,7 +294,7 @@ function renderAll(){
   else{
     sEl.innerHTML=st.map(function(t,idx){
       return '<div class="transfer"><strong>'+esc(t.from)+'</strong><span class="arrow">→ pays →</span><strong>'+esc(t.to)+'</strong><span class="amount">৳'+money(t.amount)+'</span></div>';
-    }).join('')+'<p class="sub" style="margin-top:10px">Settled in just <strong>'+st.length+' transfer(s)</strong> — the minimum greedy plan.</p>';
+    }).join('')+'<p class="sub" style="margin-top:10px">Settled in just <strong>'+st.length+(st.length===1?' transfer':' transfers')+'</strong> — the minimum greedy plan.</p>';
   }
 }
 
